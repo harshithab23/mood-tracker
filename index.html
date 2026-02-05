@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Mood Tracker</title>
+  <style>
+    /* Reset default margins and use a soft background */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #f5f0eb 0%, #e8e0d5 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    /* Main card container - centered with soft shadow */
+    .container {
+      background: #fff;
+      border-radius: 1rem;
+      padding: 2.5rem;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      text-align: center;
+      color: #5a4a42;
+      font-size: 1.75rem;
+      margin-bottom: 1.5rem;
+      font-weight: 600;
+    }
+
+    /* Section label above the mood buttons */
+    .mood-label {
+      display: block;
+      color: #7a6a62;
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+      text-align: center;
+    }
+
+    /* Flexbox row for the 5 mood buttons */
+    .mood-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+    }
+
+    /* Each mood button - soft colors, rounded */
+    .mood-btn {
+      padding: 0.75rem 1rem;
+      border: 2px solid #e0d8d0;
+      border-radius: 0.75rem;
+      background: #faf8f6;
+      color: #5a4a42;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mood-btn:hover {
+      background: #f0ebe6;
+      border-color: #d0c8c0;
+    }
+
+    /* Highlight when this mood is selected */
+    .mood-btn.selected {
+      background: #e8dcc8;
+      border-color: #c4b49a;
+      font-weight: 600;
+    }
+
+    /* Message shown after selecting a mood */
+    .message-box {
+      text-align: center;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+      background: #f8f4f0;
+      border-radius: 0.5rem;
+      color: #5a4a42;
+      min-height: 3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .message-box.empty {
+      color: #9a8a82;
+      font-style: italic;
+    }
+
+    /* Summary section title */
+    .summary-title {
+      color: #5a4a42;
+      font-size: 1rem;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid #e8e0d8;
+    }
+
+    /* List of mood counts */
+    .summary-list {
+      list-style: none;
+    }
+
+    .summary-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.4rem 0;
+      color: #6a5a52;
+      font-size: 0.9rem;
+    }
+
+    .summary-list .count {
+      font-weight: 600;
+      color: #5a4a42;
+    }
+
+    /* Small text showing when the last mood was selected */
+    .last-selected {
+      text-align: center;
+      font-size: 0.8rem;
+      color: #9a8a82;
+      margin-bottom: 1.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Daily Mood Tracker</h1>
+
+    <!-- Label for the mood buttons -->
+    <span class="mood-label">How are you feeling today?</span>
+
+    <!-- 5 mood buttons - each has a data-mood for the message and id for counting -->
+    <div class="mood-buttons">
+      <button class="mood-btn" data-mood="Very Happy" data-id="very-happy" type="button">😄 Very Happy</button>
+      <button class="mood-btn" data-mood="Happy" data-id="happy" type="button">🙂 Happy</button>
+      <button class="mood-btn" data-mood="Neutral" data-id="neutral" type="button">😐 Neutral</button>
+      <button class="mood-btn" data-mood="Sad" data-id="sad" type="button">😢 Sad</button>
+      <button class="mood-btn" data-mood="Very Sad" data-id="very-sad" type="button">😭 Very Sad</button>
+    </div>
+
+    <!-- Message like "You're feeling happy today!" -->
+    <div class="message-box empty" id="message-box" aria-live="polite">
+      Select a mood above
+    </div>
+
+    <!-- Small text: last mood selected at HH:MM -->
+    <p class="last-selected" id="last-selected"></p>
+
+    <!-- Summary: how many times each mood was clicked -->
+    <div class="summary">
+      <h2 class="summary-title">Mood summary</h2>
+      <ul class="summary-list" id="summary-list">
+        <li><span>😄 Very Happy</span> <span class="count" id="count-very-happy">0</span></li>
+        <li><span>🙂 Happy</span> <span class="count" id="count-happy">0</span></li>
+        <li><span>😐 Neutral</span> <span class="count" id="count-neutral">0</span></li>
+        <li><span>😢 Sad</span> <span class="count" id="count-sad">0</span></li>
+        <li><span>😭 Very Sad</span> <span class="count" id="count-very-sad">0</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    // --- State: which mood is selected and how many times each was clicked ---
+    // Object to store click count for each mood (keys match data-id on buttons)
+    const counts = {
+      'very-happy': 0,
+      'happy': 0,
+      'neutral': 0,
+      'sad': 0,
+      'very-sad': 0
+    };
+
+    // Remember which mood is currently selected (for highlighting)
+    let selectedMoodId = null;
+
+    // --- Get references to the message box, last-selected text, and mood buttons ---
+    const messageBox = document.getElementById('message-box');
+    const lastSelectedEl = document.getElementById('last-selected');
+    const moodButtons = document.querySelectorAll('.mood-btn');
+
+    // Helper: get current time as HH:MM (e.g. "14:35")
+    function getTimeHHMM() {
+      const now = new Date();
+      const h = now.getHours();
+      const m = now.getMinutes();
+      return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+    }
+
+    // --- When a mood button is clicked ---
+    moodButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const mood = this.getAttribute('data-mood');   // e.g. "Happy"
+        const moodId = this.getAttribute('data-id');   // e.g. "happy"
+
+        // 1. Increase the count for this mood
+        counts[moodId] = counts[moodId] + 1;
+
+        // 2. Update the count displayed in the summary
+        const countEl = document.getElementById('count-' + moodId);
+        if (countEl) countEl.textContent = counts[moodId];
+
+        // 3. Remove "selected" class from the previously selected button (if any)
+        if (selectedMoodId) {
+          const prevBtn = document.querySelector('.mood-btn[data-id="' + selectedMoodId + '"]');
+          if (prevBtn) prevBtn.classList.remove('selected');
+        }
+
+        // 4. Mark this button as selected
+        this.classList.add('selected');
+        selectedMoodId = moodId;
+
+        // 5. Show the message: "You're feeling happy today!"
+        messageBox.textContent = "You're feeling " + mood.toLowerCase() + " today!";
+        messageBox.classList.remove('empty');
+
+        // 6. Update "Last mood selected at HH:MM"
+        lastSelectedEl.textContent = 'Last mood selected at ' + getTimeHHMM();
+      });
+    });
+  </script>
+</body>
+</html>
